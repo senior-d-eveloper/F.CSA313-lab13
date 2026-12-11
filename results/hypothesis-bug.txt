@@ -1,0 +1,48 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0
+rootdir: /home/user/F.CSA313-lab13
+configfile: pyproject.toml
+plugins: platformdirs-4.14.10, hypothesis-6.170.36, cov-7.1.0
+collected 19 items
+
+tests_hypothesis/test_properties.py ...............F...                  [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_total_score_rejects_bad_lab _______________________
+
+    @given(bad=out_of_range(*SPEC["lab"]), att=valid["att"], quiz1=valid["quiz1"],
+>          quiz2=valid["quiz2"], exam=valid["exam"])
+                   ^^^
+
+tests_hypothesis/test_properties.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests_hypothesis/test_properties.py:149: in test_total_score_rejects_bad_lab
+    _check_field_rejected("lab", bad, dict(att=att, quiz1=quiz1, quiz2=quiz2, exam=exam))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+field = 'lab', bad = 41.0
+others = {'att': 0.0, 'exam': 0.0, 'quiz1': 0.0, 'quiz2': 0.0}
+
+    def _check_field_rejected(field, bad, others):
+        args = dict(others)
+        args[field] = bad
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+E       Failing test case: test_total_score_rejects_bad_lab(
+E           # The test always failed when commented parts were varied together.
+E           bad=41.0,
+E           att=0.0,  # or any other generated value
+E           quiz1=0.0,  # or any other generated value
+E           quiz2=0.0,  # or any other generated value
+E           exam=0.0,  # or any other generated value
+E       )
+E       Explanation:
+E           These lines were always and only run by failing test cases:
+E               /home/user/F.CSA313-lab13/calc.py:64
+
+tests_hypothesis/test_properties.py:136: Failed
+================================== Hypothesis ==================================
+`git apply .hypothesis/patches/2026-12-11--7cafc67c.patch` to add failing test cases to your code.
+=========================== short test summary info ============================
+FAILED tests_hypothesis/test_properties.py::test_total_score_rejects_bad_lab
+========================= 1 failed, 18 passed in 2.06s =========================
