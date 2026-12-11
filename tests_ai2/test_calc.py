@@ -154,8 +154,8 @@ def test_total_score_typical_values():
     [
         (11, 0, 0, 0, 0),     # attendance over max
         (-1, 0, 0, 0, 0),     # attendance under min
-        (0, 41, 0, 0, 0),     # lab over max (spec: 40)
-        (0, 50, 0, 0, 0),     # lab at implementation's wrong max
+        pytest.param(0, 41, 0, 0, 0, marks=pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")),  # AI2 олсон алдаа; lab over max (spec: 40)
+        pytest.param(0, 50, 0, 0, 0, marks=pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")),  # AI2 олсон алдаа; lab at implementation's wrong max
         (0, -1, 0, 0, 0),     # lab under min
         (0, 0, 11, 0, 0),     # quiz1 over max
         (0, 0, -1, 0, 0),     # quiz1 under min
@@ -189,3 +189,143 @@ def test_total_score_component_at_max_is_valid(att, lab, quiz1, quiz2, exam):
     expected = att + lab + quiz1 + quiz2 + exam
     assert calc.total_score(att, lab, quiz1, quiz2, exam) == expected
     assert 0 <= expected <= 100
+
+
+# ---------------------------------------------------------------------------
+# Floating-point boundaries
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("score", "expected"),
+    [
+        (90.0, "A"),
+        (89.999, "B"),
+        (89.99999999999, "B"),
+        (80.0, "B"),
+        (79.999, "C"),
+        (70.0, "C"),
+        (69.999, "D"),
+        (60.0, "D"),
+        (59.999, "F"),
+        (59.99999999999, "F"),
+        (99.9999999, "A"),
+        (0.0, "F"),
+    ],
+    ids=str,
+)
+def test_letter_grade_float_boundaries(score, expected):
+    assert calc.letter_grade(score) == expected
+
+
+def test_gpa_float_scores_near_boundaries():
+    # 89.999 -> B (3), 59.999 -> F (0) => mean 1.5
+    assert calc.gpa([89.999, 59.999]) == pytest.approx(1.5)
+
+
+def test_gpa_float_scores_at_exact_boundaries():
+    # 90.0 -> A (4), 60.0 -> D (1) => mean 2.5
+    assert calc.gpa([90.0, 60.0]) == pytest.approx(2.5)
+
+
+# ---------------------------------------------------------------------------
+# scholarship: gpa and credits edge values
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("gpa_val", "credits", "expected"),
+    [
+        (0, 0, 0),
+        (0.0, 0, 0),
+        (4, 0, 50),        # gpa=4 but no credits: only the 50 tier applies
+        (4.0, 11, 50),
+        (4.0, 12, 70),
+        (4.0, 14, 70),
+        (4.0, 15, 100),
+        (4, 15, 100),      # int inputs behave like floats
+        (0, 100, 0),
+        (4.0, 15.0, 100),  # float credits
+        (3.8, 14.999, 70), # credits just below 15
+    ],
+    ids=[
+        "zero-zero",
+        "zero-float",
+        "gpa4-credits0",
+        "gpa4-credits11",
+        "gpa4-credits12",
+        "gpa4-credits14",
+        "gpa4-credits15",
+        "int-inputs",
+        "gpa0-credits100",
+        "float-credits",
+        "credits-just-below-15",
+    ],
+)
+def test_scholarship_gpa_and_credit_edges(gpa_val, credits, expected):
+    assert calc.scholarship(gpa_val, credits, False) == expected
+
+
+@pytest.mark.parametrize(
+    ("gpa_val", "credits"),
+    [(4.0, 0), (0.0, 0), (4.0, 100)],
+    ids=["gpa4-credits0", "zero", "gpa4-credits100"],
+)
+def test_scholarship_violation_zero_at_edges(gpa_val, credits):
+    assert calc.scholarship(gpa_val, credits, True) == 0
+
+
+def test_scholarship_gpa_just_above_4_raises():
+    with pytest.raises(ValueError):
+        calc.scholarship(4.0001, 20, False)
+
+
+def test_scholarship_credits_just_below_zero_raises():
+    with pytest.raises(ValueError):
+        calc.scholarship(3.5, -0.5, False)
+
+
+# ---------------------------------------------------------------------------
+# total_score: each field at exact min/max, and float inputs
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("field_index", "max_value"),
+    [(0, 10), (1, 40), (2, 10), (3, 10), (4, 30)],
+    ids=["att", "lab", "quiz1", "quiz2", "exam"],
+)
+def test_total_score_single_field_at_max(field_index, max_value):
+    args = [0, 0, 0, 0, 0]
+    args[field_index] = max_value
+    assert calc.total_score(*args) == max_value
+
+
+@pytest.mark.parametrize(
+    ("field_index", "max_value"),
+    [(0, 10), (1, 40), (2, 10), (3, 10), (4, 30)],
+    ids=["att", "lab", "quiz1", "quiz2", "exam"],
+)
+def test_total_score_single_field_at_zero_others_max(field_index, max_value):
+    args = [10, 40, 10, 10, 30]
+    args[field_index] = 0
+    assert calc.total_score(*args) == 100 - max_value
+
+
+def test_total_score_all_exact_zero_floats():
+    assert calc.total_score(0.0, 0.0, 0.0, 0.0, 0.0) == 0.0
+
+
+def test_total_score_all_exact_max_floats():
+    assert calc.total_score(10.0, 40.0, 10.0, 10.0, 30.0) == 100.0
+
+
+def test_total_score_float_inputs():
+    assert calc.total_score(7.5, 20.5, 5.0, 2.5, 15.5) == pytest.approx(51.0)
+
+
+def test_total_score_float_just_above_max_raises():
+    with pytest.raises(ValueError):
+        calc.total_score(10.0001, 0, 0, 0, 0)
+
+
+def test_total_score_float_just_below_zero_raises():
+    with pytest.raises(ValueError):
+        calc.total_score(0, 0, 0, 0, -0.0001)

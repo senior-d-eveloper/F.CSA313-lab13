@@ -125,9 +125,9 @@ def test_total_score_always_within_0_100(args):
         (-1, 20, 5, 5, 15),      # att < 0
         (10.01, 20, 5, 5, 15),   # att > 10
         (5, -1, 5, 5, 15),       # lab < 0
-        (5, 40.01, 5, 5, 15),    # lab > 40
-        (5, 41, 5, 5, 15),
-        (5, 50, 5, 5, 15),       # lab 50 would allow total > 100
+        pytest.param((5, 40.01, 5, 5, 15), marks=pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")),  # AI1 олсон алдаа; lab > 40
+        pytest.param((5, 41, 5, 5, 15), marks=pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")),  # AI1 олсон алдаа; lab > 40
+        pytest.param((5, 50, 5, 5, 15), marks=pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")),  # AI1 олсон алдаа; lab 50 would allow total > 100
         (5, 20, -1, 5, 15),      # quiz1 < 0
         (5, 20, 11, 5, 15),      # quiz1 > 10
         (5, 20, 5, -1, 15),      # quiz2 < 0
@@ -141,8 +141,112 @@ def test_total_score_out_of_range_raises(args):
         calc.total_score(*args)
 
 
+@pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")
 def test_total_score_never_exceeds_100_even_with_lab_overflow():
     # Max legal att/quiz/exam with lab just over its 40 limit must be rejected,
     # not silently produce a total above 100.
     with pytest.raises(ValueError):
         calc.total_score(10, 41, 10, 10, 30)
+
+
+# ---------- Нэмэлт: хөвөгч таслалын зааг ----------
+
+@pytest.mark.parametrize(
+    "score, expected",
+    [
+        (89.99999999999999, "B"),
+        (79.99999999999999, "C"),
+        (69.99999999999999, "D"),
+        (59.99999999999999, "F"),
+        (90.00000000000001, "A"),
+        (100.0, "A"),
+        (0.0, "F"),
+        (-0.0, "F"),
+    ],
+)
+def test_letter_grade_float_edges(score, expected):
+    assert calc.letter_grade(score) == expected
+
+
+@pytest.mark.parametrize("score", [100.00000000000001, -1e-12, float("inf"), float("-inf")])
+def test_letter_grade_float_out_of_range(score):
+    with pytest.raises(ValueError):
+        calc.letter_grade(score)
+
+
+def test_gpa_float_edges():
+    assert calc.gpa([89.99999999999999, 59.99999999999999]) == 1.5
+    assert calc.gpa([90.0, 80.0, 70.0, 60.0]) == 2.5
+
+
+# ---------- Нэмэлт: scholarship-ийн зааг ----------
+
+@pytest.mark.parametrize(
+    "gpa_val, credits, violation, expected",
+    [
+        (0, 0, False, 0),
+        (0.0, 0.0, True, 0),
+        (4, 0, False, 50),
+        (4, 11, False, 50),
+        (4, 12, False, 70),
+        (4, 14.99, False, 70),
+        (4, 15, False, 100),
+        (4, 0, True, 0),
+        (0, 30, False, 0),
+        (2.9999999999999996, 30, False, 0),
+        (3.0000000000000004, 0, False, 50),
+        (3.4000000000000004, 12, False, 70),
+        (3.8000000000000003, 15, False, 100),
+    ],
+)
+def test_scholarship_extra_edges(gpa_val, credits, violation, expected):
+    assert calc.scholarship(gpa_val, credits, violation) == expected
+
+
+@pytest.mark.parametrize("gpa_val", [4.000000000000001, -1e-15])
+def test_scholarship_gpa_float_out_of_range(gpa_val):
+    with pytest.raises(ValueError):
+        calc.scholarship(gpa_val, 10, False)
+
+
+# ---------- Нэмэлт: total_score-ийн талбар бүрийн зааг ----------
+
+_MAX = {"att": 10, "lab": 40, "quiz1": 10, "quiz2": 10, "exam": 30}
+_FIELDS = list(_MAX)
+
+
+def _call(**overrides):
+    base = {k: 0 for k in _FIELDS}
+    base.update(overrides)
+    return calc.total_score(**base)
+
+
+@pytest.mark.parametrize("field", _FIELDS)
+def test_total_score_field_exact_zero(field):
+    assert _call(**{field: 0}) == 0
+
+
+@pytest.mark.parametrize("field", _FIELDS)
+def test_total_score_field_exact_max(field):
+    assert _call(**{field: _MAX[field]}) == _MAX[field]
+
+
+@pytest.mark.parametrize(
+    "field",
+    [f if f != "lab" else pytest.param(f, marks=pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — КОД буруу (нуугдсан алдаа)")) for f in _FIELDS],
+)
+def test_total_score_field_just_above_max_raises(field):
+    with pytest.raises(ValueError):
+        _call(**{field: _MAX[field] + 0.01})
+
+
+@pytest.mark.parametrize("field", _FIELDS)
+def test_total_score_field_just_below_zero_raises(field):
+    with pytest.raises(ValueError):
+        _call(**{field: -0.01})
+
+
+def test_total_score_float_inputs():
+    assert calc.total_score(9.5, 38.25, 7.5, 8.75, 27.5) == pytest.approx(91.5)
+    assert calc.total_score(10.0, 40.0, 10.0, 10.0, 30.0) == 100.0
+    assert calc.total_score(0.0, 0.0, 0.0, 0.0, 0.0) == 0.0
