@@ -86,9 +86,9 @@ def test_15():
 ```python
 @pytest.mark.xfail(strict=True)
 def test_12():
-    ...
+    # (эхний 4 мөр — scholarship, gpa дуудлага — товчилсон)
     var_98 = calc_.gpa
-    calc_.scholarship(gpa_val=var_98, credits="D`L@e`Fu\t'hwW\x0b[K)k", has_violation=[...])
+    calc_.scholarship(gpa_val=var_98, credits="D`L@e`Fu\t'hwW\x0b[K)k", has_violation=[False, "Лаб 0-40 хоорондFAFБуруу оролтFБуруу оролт"])
 ```
 `gpa_val`-д **функц** (`calc.gpa`) дамжуулсан тул `gpa_val < 0` харьцуулалт
 `TypeError: '<' not supported between instances of 'function' and 'int'` өгнө. Pynguin
