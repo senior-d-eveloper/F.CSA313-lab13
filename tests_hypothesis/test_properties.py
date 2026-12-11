@@ -8,7 +8,7 @@
   [МЕ]  метаморф                — оролтыг хувиргахад гаралт таамаглахуйц өөрчлөгдөнө
 """
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import example, given, strategies as st
 
 import calc
 
@@ -143,8 +143,16 @@ def test_total_score_rejects_bad_att(bad, lab, quiz1, quiz2, exam):  # [АГ]
     _check_field_rejected("att", bad, dict(lab=lab, quiz1=quiz1, quiz2=quiz2, exam=exam))
 
 
+@given(bad=st.floats(min_value=-1e6, max_value=0, exclude_max=True, allow_nan=False),
+       att=valid["att"], quiz1=valid["quiz1"], quiz2=valid["quiz2"], exam=valid["exam"])
+def test_total_score_rejects_negative_lab(bad, att, quiz1, quiz2, exam):  # [АГ] доод тал тусдаа: xfail-д дарагдахгүй
+    _check_field_rejected("lab", bad, dict(att=att, quiz1=quiz1, quiz2=quiz2, exam=exam))
+
+
+@pytest.mark.xfail(strict=True, reason="calc.py:63 нь lab > 50 гэж шалгадаг, спек 0-40 — lab 40<x<=50 ValueError өгөхгүй")
 @given(bad=out_of_range(*SPEC["lab"]), att=valid["att"], quiz1=valid["quiz1"],
        quiz2=valid["quiz2"], exam=valid["exam"])
+@example(bad=41.0, att=0.0, quiz1=0.0, quiz2=0.0, exam=0.0)  # Hypothesis-ийн хумисан сөрөг жишээ
 def test_total_score_rejects_bad_lab(bad, att, quiz1, quiz2, exam):  # [АГ]
     _check_field_rejected("lab", bad, dict(att=att, quiz1=quiz1, quiz2=quiz2, exam=exam))
 
