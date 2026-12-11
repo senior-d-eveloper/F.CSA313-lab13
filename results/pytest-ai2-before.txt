@@ -1,0 +1,84 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0
+rootdir: /home/user/F.CSA313-lab13
+configfile: pyproject.toml
+plugins: platformdirs-4.14.10, hypothesis-6.170.36, cov-7.1.0
+collected 61 items
+
+tests_ai2/test_calc.py ................................................F [ 80%]
+F...........                                                             [100%]
+
+=================================== FAILURES ===================================
+____________ test_total_score_component_out_of_range_raises[lab-41] ____________
+
+att = 0, lab = 41, quiz1 = 0, quiz2 = 0, exam = 0
+
+    @pytest.mark.parametrize(
+        ("att", "lab", "quiz1", "quiz2", "exam"),
+        [
+            (11, 0, 0, 0, 0),     # attendance over max
+            (-1, 0, 0, 0, 0),     # attendance under min
+            (0, 41, 0, 0, 0),     # lab over max (spec: 40)
+            (0, 50, 0, 0, 0),     # lab at implementation's wrong max
+            (0, -1, 0, 0, 0),     # lab under min
+            (0, 0, 11, 0, 0),     # quiz1 over max
+            (0, 0, -1, 0, 0),     # quiz1 under min
+            (0, 0, 0, 11, 0),     # quiz2 over max
+            (0, 0, 0, -1, 0),     # quiz2 under min
+            (0, 0, 0, 0, 31),     # exam over max
+            (0, 0, 0, 0, -1),     # exam under min
+        ],
+        ids=[
+            "att-over", "att-under", "lab-41", "lab-50", "lab-under",
+            "quiz1-over", "quiz1-under", "quiz2-over", "quiz2-under",
+            "exam-over", "exam-under",
+        ],
+    )
+    def test_total_score_component_out_of_range_raises(att, lab, quiz1, quiz2, exam):
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests_ai2/test_calc.py:174: Failed
+____________ test_total_score_component_out_of_range_raises[lab-50] ____________
+
+att = 0, lab = 50, quiz1 = 0, quiz2 = 0, exam = 0
+
+    @pytest.mark.parametrize(
+        ("att", "lab", "quiz1", "quiz2", "exam"),
+        [
+            (11, 0, 0, 0, 0),     # attendance over max
+            (-1, 0, 0, 0, 0),     # attendance under min
+            (0, 41, 0, 0, 0),     # lab over max (spec: 40)
+            (0, 50, 0, 0, 0),     # lab at implementation's wrong max
+            (0, -1, 0, 0, 0),     # lab under min
+            (0, 0, 11, 0, 0),     # quiz1 over max
+            (0, 0, -1, 0, 0),     # quiz1 under min
+            (0, 0, 0, 11, 0),     # quiz2 over max
+            (0, 0, 0, -1, 0),     # quiz2 under min
+            (0, 0, 0, 0, 31),     # exam over max
+            (0, 0, 0, 0, -1),     # exam under min
+        ],
+        ids=[
+            "att-over", "att-under", "lab-41", "lab-50", "lab-under",
+            "quiz1-over", "quiz1-under", "quiz2-over", "quiz2-under",
+            "exam-over", "exam-under",
+        ],
+    )
+    def test_total_score_component_out_of_range_raises(att, lab, quiz1, quiz2, exam):
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests_ai2/test_calc.py:174: Failed
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name      Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------
+calc.py      39      0     30      0   100%
+-----------------------------------------------------
+TOTAL        39      0     30      0   100%
+Coverage JSON written to file results/cov-ai2-before.json
+=========================== short test summary info ============================
+FAILED tests_ai2/test_calc.py::test_total_score_component_out_of_range_raises[lab-41]
+FAILED tests_ai2/test_calc.py::test_total_score_component_out_of_range_raises[lab-50]
+========================= 2 failed, 59 passed in 0.19s =========================
